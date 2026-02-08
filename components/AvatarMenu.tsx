@@ -22,7 +22,7 @@ export function AvatarMenu({ initial }: { initial: string }) {
     <div ref={menuRef} className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center justify-center w-8 h-8 rounded-full bg-neutral-200 text-sm font-medium hover:bg-neutral-300 transition-colors"
+        className="flex items-center justify-center w-8 h-8 rounded-full bg-neutral-200 text-sm font-medium hover:bg-neutral-300 transition-colors cursor-pointer"
       >
         {initial}
       </button>
@@ -43,10 +43,17 @@ export function AvatarMenu({ initial }: { initial: string }) {
           >
             Profile
           </Link>
+          <Link
+            href="/settings"
+            onClick={() => setOpen(false)}
+            className="block px-4 py-2 text-sm hover:bg-neutral-50 transition-colors"
+          >
+            Settings
+          </Link>
           <div className="border-t border-neutral-100 my-1" />
           <button
             onClick={() => signOut()}
-            className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-neutral-50 transition-colors"
+            className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-neutral-50 transition-colors cursor-pointer"
           >
             Sign out
           </button>

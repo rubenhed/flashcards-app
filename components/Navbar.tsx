@@ -18,7 +18,7 @@ async function AuthButton() {
       href="/login"
       className="text-sm px-4 py-2 bg-neutral-900 text-white rounded-lg hover:opacity-90 transition-opacity"
     >
-      Sign In
+      Login
     </Link>
   );
 }
@@ -49,7 +49,11 @@ export function Navbar() {
           >
             Dashboard
           </Link>
-          <Suspense fallback={<div className="w-8 h-8 rounded-full bg-neutral-100 animate-pulse" />}>
+          <Suspense
+            fallback={
+              <div className="w-8 h-8 rounded-full bg-neutral-100 animate-pulse" />
+            }
+          >
             <AuthButton />
           </Suspense>
         </div>

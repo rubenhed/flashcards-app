@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { getDecksWithProgress } from "@/utils/actions/deckActions";
+import { getDecksWithProgress, deleteDeck } from "@/utils/actions/deckActions";
+import { CreateDeckModal } from "./CreateDeckModal";
 
 function DeckListSkeleton() {
   return (
@@ -21,7 +24,13 @@ function DeckListSkeleton() {
 }
 
 export function DeckList() {
-  const { data: decks, isLoading } = useQuery({
+  const router = useRouter();
+  const [showCreate, setShowCreate] = useState(false);
+  const {
+    data: decks,
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ["decks"],
     queryFn: () => getDecksWithProgress(),
   });
@@ -30,41 +39,73 @@ export function DeckList() {
     return <DeckListSkeleton />;
   }
 
-  if (!decks || decks.length === 0) {
-    return <p className="text-neutral-500">No decks yet. Create your first one!</p>;
-  }
-
   return (
-    <div className="grid gap-4">
-      {decks.map((deck) => (
-        <div
-          key={deck.id}
-          className="p-6 rounded-xl border border-neutral-200 hover:border-neutral-300 transition-colors"
-        >
-          <Link href={`/decks/${deck.id}`}>
-            <div className="flex items-center justify-between mb-1">
-              <h2 className="font-semibold">{deck.name}</h2>
-              <div className="flex gap-3 text-sm">
-                {deck.progress.due > 0 && (
-                  <span className="text-amber-600">{deck.progress.due} due</span>
-                )}
-                <span className="text-neutral-400">{deck.progress.total} cards</span>
-              </div>
-            </div>
-            {deck.description && (
-              <p className="text-neutral-500 text-sm">{deck.description}</p>
-            )}
-          </Link>
-          {deck.progress.due > 0 && (
+    <>
+      <button
+        onClick={() => setShowCreate(true)}
+        className="mb-6 px-4 py-2 text-sm font-medium text-white bg-neutral-900 rounded-lg hover:bg-neutral-800 transition-colors"
+      >
+        + New Deck
+      </button>
+
+      {showCreate && <CreateDeckModal onClose={() => setShowCreate(false)} />}
+
+      {!decks || decks.length === 0 ? (
+        <p className="text-neutral-500">No decks yet. Create your first one!</p>
+      ) : (
+        <div className="grid gap-4">
+          {decks.map((deck) => (
             <Link
-              href={`/decks/${deck.id}/study`}
-              className="mt-3 inline-block px-4 py-1.5 text-sm font-medium text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors"
+              key={deck.id}
+              href={`/decks/${deck.id}`}
+              className="flex flex-col gap-4 p-6 rounded-xl border border-neutral-200 hover:border-neutral-300 transition-colors"
             >
-              Study now
+              <div className="flex justify-between">
+                <h2 className="font-semibold">{deck.name}</h2>
+                <button
+                  onClick={async (e) => {
+                    e.preventDefault();
+                    if (
+                      !confirm(`Delete "${deck.name}"? This cannot be undone.`)
+                    )
+                      return;
+                    await deleteDeck(deck.id);
+                    refetch();
+                  }}
+                  className="text-neutral-400 hover:text-red-500 transition-colors text-2xl leading-none"
+                  title="Delete deck"
+                >
+                  &times;
+                </button>
+              </div>
+              <div className="flex justify-between">
+                {deck.description && (
+                  <p className="text-neutral-500 text-sm">{deck.description}</p>
+                )}
+                <span className="text-sm text-neutral-400">
+                  Total cards: {deck.progress.total}
+                </span>
+              </div>
+              {deck.progress.due > 0 && (
+                <div className="flex justify-between">
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      router.push(`/decks/${deck.id}/study`);
+                    }}
+                    className="px-4 py-1.5 text-sm font-medium text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors"
+                  >
+                    Study now
+                  </button>
+                  <span className="text-sm text-amber-600">
+                    Cards due: {deck.progress.due}
+                  </span>
+                </div>
+              )}
             </Link>
-          )}
+          ))}
         </div>
-      ))}
-    </div>
+      )}
+    </>
   );
 }

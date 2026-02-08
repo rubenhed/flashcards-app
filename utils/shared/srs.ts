@@ -11,6 +11,7 @@ const MONTH_DAYS = 30;
 export interface CardProgress {
   easeFactor: number;
   interval: number;
+  reviewCount: number;
 }
 
 export interface ReviewResult {
@@ -22,6 +23,7 @@ export interface ReviewResult {
 export const SRS_DEFAULTS: CardProgress = {
   easeFactor: 2.5,
   interval: 0,
+  reviewCount: 0,
 };
 
 const MIN_EASE = 1.3;

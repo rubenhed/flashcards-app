@@ -1,5 +1,89 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { calculateNextReview, SRS_DEFAULTS, type Rating, type CardProgress } from "./srs";
+import {
+  calculateNextReview,
+  SRS_DEFAULTS,
+  type Rating,
+  type CardProgress,
+} from "./srs";
+
+export async function updateCard(
+  supabase: SupabaseClient,
+  cardId: string,
+  front: string,
+  back: string,
+) {
+  const { data, error } = await supabase
+    .from("cards")
+    .update({ front, back })
+    .eq("id", cardId)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteCardById(supabase: SupabaseClient, cardId: string) {
+  const { error } = await supabase.from("cards").delete().eq("id", cardId);
+  if (error) throw error;
+}
+
+export async function insertCard(
+  supabase: SupabaseClient,
+  deckId: string,
+  front: string,
+  back: string,
+) {
+  const { data, error } = await supabase
+    .from("cards")
+    .insert({ deck_id: deckId, front, back })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export interface CardEntry {
+  id: string;
+  front: string;
+  back: string;
+}
+
+export async function syncDeckCards(
+  supabase: SupabaseClient,
+  deckId: string,
+  original: CardEntry[],
+  current: CardEntry[],
+) {
+  const currentIds = new Set(current.filter((c) => c.id).map((c) => c.id));
+
+  const toDelete = original.filter((c) => !currentIds.has(c.id));
+  const toInsert = current.filter((c) => !c.id);
+  const toUpdate = current.filter((c) => {
+    if (!c.id) return false;
+    const orig = original.find((o) => o.id === c.id);
+    return orig && (orig.front !== c.front || orig.back !== c.back);
+  });
+
+  const promises: Promise<unknown>[] = [];
+
+  for (const card of toDelete) {
+    promises.push(deleteCardById(supabase, card.id));
+  }
+  for (const card of toInsert) {
+    promises.push(
+      insertCard(supabase, deckId, card.front.trim(), card.back.trim()),
+    );
+  }
+  for (const card of toUpdate) {
+    promises.push(
+      updateCard(supabase, card.id, card.front.trim(), card.back.trim()),
+    );
+  }
+
+  await Promise.all(promises);
+}
 
 export async function fetchDueCards(supabase: SupabaseClient, deckId: string) {
   const {
@@ -67,51 +151,43 @@ export async function fetchDueCards(supabase: SupabaseClient, deckId: string) {
   });
 }
 
-export async function recordReview(
+export interface ReviewEntry {
+  cardId: string;
+  rating: Rating;
+  progress: CardProgress;
+}
+
+export async function batchRecordReviews(
   supabase: SupabaseClient,
-  cardId: string,
-  rating: Rating,
+  reviews: ReviewEntry[],
 ) {
+  if (reviews.length === 0) return;
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
-  // Fetch existing progress or use defaults
-  const { data: existing } = await supabase
-    .from("card_progress")
-    .select("*")
-    .eq("card_id", cardId)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const now = new Date().toISOString();
 
-  const currentProgress = existing
-    ? {
-        easeFactor: existing.ease_factor as number,
-        interval: existing.interval as number,
-        reviewCount: existing.review_count as number,
-      }
-    : SRS_DEFAULTS;
-
-  const result = calculateNextReview(currentProgress, rating);
-
-  const { error } = await supabase.from("card_progress").upsert(
-    {
+  const rows = reviews.map(({ cardId, rating, progress }) => {
+    const result = calculateNextReview(progress, rating);
+    return {
       user_id: user.id,
       card_id: cardId,
       ease_factor: result.easeFactor,
       interval: result.interval,
       next_review_at: result.nextReviewAt.toISOString(),
-      last_reviewed_at: new Date().toISOString(),
-      review_count: currentProgress.reviewCount + 1,
-    },
-    { onConflict: "user_id,card_id" },
-  );
+      last_reviewed_at: now,
+      review_count: progress.reviewCount + 1,
+    };
+  });
 
-  console.log(result);
+  const { error } = await supabase
+    .from("card_progress")
+    .upsert(rows, { onConflict: "user_id,card_id" });
 
   if (error) throw error;
-  return result;
 }
 
 export async function fetchDeckProgress(
