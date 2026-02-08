@@ -2,7 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
-import { signIn as signInFn, signUp as signUpFn } from "@/utils/shared/auth";
+import {
+  signIn as signInFn,
+  signUp as signUpFn,
+  signOut as signOutFn,
+} from "@/utils/shared/auth";
 
 export async function signIn(_prevState: unknown, formData: FormData) {
   const email = formData.get("email") as string;
@@ -30,4 +34,10 @@ export async function signUp(_prevState: unknown, formData: FormData) {
   }
 
   redirect("/dashboard");
+}
+
+export async function signOut() {
+  const supabase = await createClient();
+  await signOutFn(supabase);
+  redirect("/");
 }

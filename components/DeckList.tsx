@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { createClient } from "@/utils/supabase/client";
-import { fetchDecks } from "@/utils/shared/decks";
+import { getDecksWithProgress } from "@/utils/actions/deckActions";
 
 function DeckListSkeleton() {
   return (
@@ -24,10 +23,7 @@ function DeckListSkeleton() {
 export function DeckList() {
   const { data: decks, isLoading } = useQuery({
     queryKey: ["decks"],
-    queryFn: () => {
-      const supabase = createClient();
-      return fetchDecks(supabase);
-    },
+    queryFn: () => getDecksWithProgress(),
   });
 
   if (isLoading) {
@@ -41,16 +37,33 @@ export function DeckList() {
   return (
     <div className="grid gap-4">
       {decks.map((deck) => (
-        <Link
+        <div
           key={deck.id}
-          href={`/decks/${deck.id}`}
           className="p-6 rounded-xl border border-neutral-200 hover:border-neutral-300 transition-colors"
         >
-          <h2 className="font-semibold mb-1">{deck.name}</h2>
-          {deck.description && (
-            <p className="text-neutral-500 text-sm">{deck.description}</p>
+          <Link href={`/decks/${deck.id}`}>
+            <div className="flex items-center justify-between mb-1">
+              <h2 className="font-semibold">{deck.name}</h2>
+              <div className="flex gap-3 text-sm">
+                {deck.progress.due > 0 && (
+                  <span className="text-amber-600">{deck.progress.due} due</span>
+                )}
+                <span className="text-neutral-400">{deck.progress.total} cards</span>
+              </div>
+            </div>
+            {deck.description && (
+              <p className="text-neutral-500 text-sm">{deck.description}</p>
+            )}
+          </Link>
+          {deck.progress.due > 0 && (
+            <Link
+              href={`/decks/${deck.id}/study`}
+              className="mt-3 inline-block px-4 py-1.5 text-sm font-medium text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors"
+            >
+              Study now
+            </Link>
           )}
-        </Link>
+        </div>
       ))}
     </div>
   );

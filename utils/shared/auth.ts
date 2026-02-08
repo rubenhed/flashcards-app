@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export async function signIn(
   supabase: SupabaseClient,
   email: string,
-  password: string
+  password: string,
 ) {
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
@@ -20,7 +20,7 @@ export async function signIn(
 export async function signUp(
   supabase: SupabaseClient,
   email: string,
-  password: string
+  password: string,
 ) {
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -40,6 +40,9 @@ export async function signOut(supabase: SupabaseClient) {
 }
 
 export async function getUser(supabase: SupabaseClient) {
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
   return { user, error: error?.message ?? null };
 }
